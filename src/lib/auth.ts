@@ -6,7 +6,7 @@ import nodemailer from "nodemailer"
 const transporter = nodemailer.createTransport({
   host: "smtp.gmail.com",
   port: 587,
-  secure: false, 
+  secure: false,
   auth: {
     user: process.env.APP_USER,
     pass: process.env.APP_PASS,
@@ -14,12 +14,34 @@ const transporter = nodemailer.createTransport({
 });
 
 export const auth = betterAuth({
-   secret: process.env.BETTER_AUTH_SECRET!,
-    database: prismaAdapter(prisma, {
-        provider: "postgresql", 
-    }),
-    trustedOrigins: [process.env.BETTER_AUTH_ORIGINS!],
-    user: {
+  secret: process.env.BETTER_AUTH_SECRET!,
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+
+  // added cookies and production settings
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: [process.env.APP_URL || "http://localhost:3000"],
+
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60,
+    },
+  },
+
+  advanced: {
+    cookiePrefix: "better-auth",
+    useSecureCookies: process.env.NODE_ENV === "production",
+    crossSubDomainCookies: {
+      enabled: false,
+    },
+    disableCSRFCheck: true,
+  },
+
+  // end
+
+  user: {
     additionalFields: {
       role: {
         type: "string",
@@ -30,19 +52,19 @@ export const auth = betterAuth({
         type: "string",
         required: false
       },
-      
+
     }
   },
-     emailAndPassword: { 
-    enabled: true, 
+  emailAndPassword: {
+    enabled: true,
     autoSignIn: false,
     requireEmailVerification: true
-  }, 
+  },
   emailVerification: {
-        sendOnSignUp: true,
+    sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url, token }, request) => {
-     try {
+      try {
         const verificationUrl = `${process.env.APP_URL}/verify-email?token=${token}`
         const info = await transporter.sendMail({
           from: '"Food Hub" <foodhub@ph.com>',
@@ -180,17 +202,17 @@ export const auth = betterAuth({
 `
         });
 
-        
+
       } catch (err) {
         console.error(err)
         throw err;
       }
-  
+
     }
   },
 
   //google signin(frontend baki)
-  
+
   socialProviders: {
     google: {
       prompt: "select_account consent",
@@ -199,5 +221,5 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     },
   }
-   
+
 });
